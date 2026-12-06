@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyDaily - Icon Creator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        canvas {
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            margin: 20px 0;
+            background: white;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .color-input {
+            margin: 10px;
+        }
+        
+        input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        
+        .preview {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .size-preview {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗓️ MyDaily Icon Creator</h1>
+        <p class="subtitle">Günlük planlamacı uygulamanız için özel ikon tasarlayın</p>
+        
+        <canvas id="iconCanvas" width="512" height="512"></canvas>
+        
+        <div class="color-input">
+            <label>Ana Renk: </label>
+            <input type="color" id="primaryColor" value="#667eea">
+            <label>İkinci Renk: </label>
+            <input type="color" id="secondaryColor" value="#764ba2">
+            <label>Accent Renk: </label>
+            <input type="color" id="accentColor" value="#ff6b6b">
+        </div>
+        
+        <div class="controls">
+            <button onclick="generateIcon('calendar')">📅 Takvim Stili</button>
+            <button onclick="generateIcon('journal')">📔 Günlük Stili</button>
+            <button onclick="generateIcon('planner')">📋 Planlayıcı Stili</button>
+            <button onclick="generateIcon('modern')">✨ Modern Stili</button>
+        </div>
+        
+        <div class="preview">
+            <div class="size-preview" style="width: 48px; height: 48px;">
+                <canvas id="preview48" width="48" height="48"></canvas>
+            </div>
+            <div class="size-preview" style="width: 72px; height: 72px;">
+                <canvas id="preview72" width="72" height=" 72"></canvas>
+            </div>
+            <div class="size-preview" style="width: 96px; height: 96px;">
+                <canvas id="preview96" width="96" height=" 96"></canvas>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="downloadIcon()">⬇️ PNG İndir (512x512)</button>
+            <button onclick="downloadAllSizes()">📦 Tüm Boyutları İndir</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('iconCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Renk input'larını al
+        const primaryColorInput = document.getElementById('primaryColor');
+        const secondaryColorInput = document.getElementById('secondaryColor');
+        const accentColorInput = document.getElementById('accentColor');
+        
+        function generateIcon(style) {
+            const primaryColor = primaryColorInput.value;
+            const secondaryColor = secondaryColorInput.value;
+            const accentColor = accentColorInput.value;
+            
+            // Canvas'ı temizle
+            ctx.clearRect(0, 0, 512, 512);
+            
+            // Arka plan gradient'i
+            const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+            gradient.addColorStop(0, primaryColor);
+            gradient.addColorStop(1, secondaryColor);
+            
+            // Yuvarlatılmış kare arka plan
+            ctx.fillStyle = gradient;
+            roundRect(ctx, 20, 20, 472, 472, 80);
+            ctx.fill();
+            
+            switch(style) {
+                case 'calendar':
+                    drawCalendarIcon(ctx, accentColor);
+                    break;
+                case 'journal':
+                    drawJournalIcon(ctx, accentColor);
+                    break;
+                case 'planner':
+                    drawPlannerIcon(ctx, accentColor);
+                    break;
+                case 'modern':
+                    drawModernIcon(ctx, accentColor);
+                    break;
+            }
+            
+            updatePreviews();
+        }
+        
+        function drawCalendarIcon(ctx, accentColor) {
+            // Takvim arka planı
+            ctx.fillStyle = '#ffffff';
+            roundRect(ctx, 80, 120, 352, 320, 20);
+            ctx.fill();
+            
+            // Takvim başlığı
+            ctx.fillStyle = accentColor;
+            roundRect(ctx, 80, 120, 352, 80, 20);
+            ctx.fill();
+            
+            // Spiral halkalar
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            
+            for(let i = 0; i < 3; i++) {
+                const x = 140 + i * 110;
+                ctx.beginPath();
+                ctx.arc(x, 90, 12, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Takvim grid'i
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 2;
+            
+            // Yatay çizgiler
+            for(let i = 1; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(100, 220 + i * 50);
+                ctx.lineTo(412, 220 + i * 50);
+                ctx.stroke();
+            }
+            
+            // Dikey çizgiler
+            for(let i = 1; i < 7; i++) {
+                ctx.beginPath();
+                ctx.moveTo(100 + i * 52, 220);
+                ctx.lineTo(100 + i * 52, 420);
+                ctx.stroke();
+            }
+            
+            // Bugün işareti
+            ctx.fillStyle = accentColor;
+            ctx.fillRect(152, 272, 48, 48);
+            
+            // Bugün tarihi
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('15', 176, 302);
+        }
+        
+        function drawJournalIcon(ctx, accentColor) {
+            // Kitap arka planı
+            ctx.fillStyle = '#ffffff';
+            roundRect(ctx, 100, 80, 312, 380, 15);
+            ctx.fill();
+            
+            // Kitap kenarı shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.1)';
+            roundRect(ctx, 95, 85, 312, 380, 15);
+            ctx.fill();
+            
+            // Kitap kapağı
+            ctx.fillStyle = '#ffffff';
+            roundRect(ctx, 100, 80, 312, 380, 15);
+            ctx.fill();
+            
+            // Bookmark
+            ctx.fillStyle = accentColor;
+            ctx.fillRect(350, 80, 25, 120);
+            
+            // Bookmark ucu
+            ctx.beginPath();
+            ctx.moveTo(350, 200);
+            ctx.lineTo(375, 200);
+            ctx.lineTo(362.5, 220);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Satırlar
+            ctx.strokeStyle = '#e8e8e8';
+            ctx.lineWidth = 2;
+            
+            for(let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(130, 180 + i * 30);
+                ctx.lineTo(380, 180 + i * 30);
+                ctx.stroke();
+            }
+            
+            // Kalem
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(140, 200);
+            ctx.lineTo(200, 160);
+            ctx.stroke();
+            
+            // Kalem ucu
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(202, 158, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawPlannerIcon(ctx, accentColor) {
+            // Ana planlayıcı arka planı
+            ctx.fillStyle = '#ffffff';
+            roundRect(ctx, 80, 100, 352, 320, 20);
+            ctx.fill();
+            
+            // Başlık bölümü
+            ctx.fillStyle = accentColor;
+            roundRect(ctx, 80, 100, 352, 60, 20);
+            ctx.fill();
+            
+            // Başlık metni
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('MY DAILY', 256, 140);
+            
+            // Checkbox'lar ve görevler
+            const tasks = 5;
+            for(let i = 0; i < tasks; i++) {
+                const y = 200 + i * 40;
+                
+                // Checkbox
+                ctx.strokeStyle = accentColor;
+                ctx.lineWidth = 3;
+                roundRect(ctx, 110, y - 15, 25, 25, 5);
+                ctx.stroke();
+                
+                // Tamamlanmış görevler için checkmark
+                if(i < 2) {
+                    ctx.strokeStyle = accentColor;
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(116, y - 2);
+                    ctx.lineTo(122, y + 4);
+                    ctx.lineTo(129, y - 8);
+                    ctx.stroke();
+                }
+                
+                // Görev çizgisi
+                ctx.strokeStyle = '#ddd';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(150, y);
+                ctx.lineTo(400, y);
+                ctx.stroke();
+                
+                // Tamamlanmış görevler için üstü çizili
+                if(i < 2) {
+                    ctx.strokeStyle = accentColor;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(150, y - 5);
+                    ctx.lineTo(320, y - 5);
+                    ctx.stroke();
+                }
+            }
+            
+            // Yıldız simgesi
+            drawStar(ctx, 380, 380, 20, accentColor);
+        }
+        
+        function drawModernIcon(ctx, accentColor) {
+            // Modern geometric tasarım
+            
+            // Ana circle
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(256, 256, 180, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Inner gradient circle
+            const innerGradient = ctx.createLinearGradient(150, 150, 362, 362);
+            innerGradient.addColorStop(0, accentColor + '40');
+            innerGradient.addColorStop(1, accentColor + '10');
+            
+            ctx.fillStyle = innerGradient;
+            ctx.beginPath();
+            ctx.arc(256, 256, 150, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Geometric şekiller
+            ctx.fillStyle = accentColor;
+            
+            // Üçgen (plan simgesi)
+            ctx.beginPath();
+            ctx.moveTo(256, 180);
+            ctx.lineTo(220, 240);
+            ctx.lineTo(292, 240);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Daire (günlük simgesi)
+            ctx.beginPath();
+            ctx.arc(210, 320, 25, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Kare (not simgesi)
+            roundRect(ctx, 275, 295, 50, 50, 10);
+            ctx.fill();
+            
+            // Merkez nokta
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(256, 256, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Çizgiler (bağlantı)
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(256, 248);
+            ctx.lineTo(256, 220);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(248, 264);
+            ctx.lineTo(220, 295);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(264, 264);
+            ctx.lineTo(290, 310);
+            ctx.stroke();
+        }
+        
+        function drawStar(ctx, x, y, size, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            
+            for(let i = 0; i < 10; i++) {
+                const angle = (i * Math.PI) / 5;
+                const radius = i % 2 === 0 ? size : size / 2;
+                const px = x + Math.cos(angle) * radius;
+                const py = y + Math.sin(angle) * radius;
+                
+                if(i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+        
+        function updatePreviews() {
+            const sizes = [48, 72, 96];
+            sizes.forEach(size => {
+                const previewCanvas = document.getElementById(`preview${size}`);
+                const previewCtx = previewCanvas.getContext('2d');
+                
+                previewCtx.clearRect(0, 0, size, size);
+                previewCtx.drawImage(canvas, 0, 0, 512, 512, 0, 0, size, size);
+            });
+        }
+        
+        function downloadIcon() {
+            const link = document.createElement('a');
+            link.download = 'mydaily_icon_512.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+        
+        function downloadAllSizes() {
+            const sizes = [48, 72, 96, 144, 192, 512];
+            
+            sizes.forEach(size => {
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCanvas.width = size;
+                tempCanvas.height = size;
+                
+                tempCtx.drawImage(canvas, 0, 0, 512, 512, 0, 0, size, size);
+                
+                const link = document.createElement('a');
+                link.download = `mydaily_icon_${size}.png`;
+                link.href = tempCanvas.toDataURL();
+                link.click();
+                
+                // Kısa bekleme
+                setTimeout(() => {}, 100);
+            });
+        }
+        
+        // Renk değişikliklerini dinle
+        primaryColorInput.addEventListener('change', () => {
+            // Son kullanılan stili tekrar uygula (varsayılan: modern)
+            generateIcon('modern');
+        });
+        
+        secondaryColorInput.addEventListener('change', () => {
+            generateIcon('modern');
+        });
+        
+        accentColorInput.addEventListener('change', () => {
+            generateIcon('modern');
+        });
+        
+        // Sayfa yüklendiğinde varsayılan ikon oluştur
+        window.onload = () => {
+            generateIcon('modern');
+        };
+    </script>
+</body>
+</html>
